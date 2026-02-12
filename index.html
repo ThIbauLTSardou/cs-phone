@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cold Case - Evidence #402</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .phone-container {
+            width: 375px;
+            height: 750px;
+            background: #000;
+            border: 12px solid #333;
+            border-radius: 50px;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .status-bar {
+            height: 44px;
+            padding: 0 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            font-size: 14px;
+            z-index: 50;
+        }
+
+        .screen-content {
+            flex: 1;
+            background: #f4f4f4;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .lock-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60');
+            background-size: cover;
+            background-position: center;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 80px;
+            transition: transform 0.5s ease-in-out;
+        }
+
+        .app-header {
+            background: white;
+            padding: 40px 20px 15px 20px;
+            border-bottom: 1px solid #ddd;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .contact-card {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .contact-card:active {
+            background: #f0f0f0;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #ddd;
+            margin-right: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            color: white;
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 20px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .received {
+            background: #e9e9eb;
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+        }
+
+        .sent {
+            background: #007aff;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .view-transition {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .home-indicator {
+            width: 140px;
+            height: 5px;
+            background: #000;
+            border-radius: 10px;
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <span id="current-time">14:02</span>
+        <div class="flex gap-1 items-center">
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-three-quarters"></i>
+        </div>
+    </div>
+
+    <!-- Lock Screen -->
+    <div id="lock-screen" class="lock-screen">
+        <h1 class="text-6xl font-light text-white mb-2" id="lock-time">14:02</h1>
+        <p class="text-white text-lg opacity-80">Mardi 12 Octobre</p>
+        <div class="mt-auto mb-20 text-white text-center animate-bounce">
+            <i class="fas fa-chevron-up"></i>
+            <p class="text-xs uppercase tracking-widest mt-2">Balayer pour ouvrir</p>
+        </div>
+    </div>
+
+    <!-- Main Screen Content -->
+    <div class="screen-content">
+        
+        <!-- View: Messages List -->
+        <div id="view-list" class="hidden h-full flex flex-col">
+            <div class="app-header">
+                <div class="flex justify-between items-end">
+                    <h2 class="text-3xl font-bold">Messages</h2>
+                    <i class="far fa-edit text-blue-500 text-xl"></i>
+                </div>
+                <div class="mt-4 bg-gray-200 rounded-lg p-2 flex items-center">
+                    <i class="fas fa-search text-gray-500 mr-2"></i>
+                    <input type="text" placeholder="Rechercher" class="bg-transparent outline-none text-sm w-full">
+                </div>
+            </div>
+            
+            <div id="contact-list" class="flex-1 overflow-y-auto">
+                <!-- Contacts populated by JS -->
+            </div>
+        </div>
+
+        <!-- View: Chat Detail -->
+        <div id="view-chat" class="hidden h-full flex flex-col bg-white">
+            <div class="flex items-center p-4 border-bottom bg-gray-50 pt-10 sticky top-0 z-40">
+                <button onclick="showList()" class="text-blue-500 mr-4">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <div id="chat-avatar" class="w-8 h-8 rounded-full mr-3 flex items-center justify-center text-white text-xs"></div>
+                <div>
+                    <h3 id="chat-name" class="font-semibold text-sm"></h3>
+                    <p class="text-[10px] text-gray-500">En ligne il y a 3 ans</p>
+                </div>
+            </div>
+            
+            <div id="chat-messages" class="flex-1 p-4 flex flex-col overflow-y-auto bg-white">
+                <!-- Messages populated by JS -->
+            </div>
+
+            <div class="p-4 border-t flex items-center gap-3">
+                <i class="fas fa-plus text-gray-400"></i>
+                <div class="flex-1 bg-gray-100 rounded-full px-4 py-2 text-sm text-gray-400">iMessage</div>
+                <i class="far fa-smile text-gray-400"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Home Indicator -->
+    <div class="home-indicator" onclick="goHome()"></div>
+</div>
+
+<script>
+    const contacts = [
+        {
+            id: 1,
+            name: "Maman",
+            color: "#ff9500",
+            lastMsg: "Tu rentres pour dîner ?",
+            time: "Hier",
+            suspect: false,
+            messages: [
+                { type: 'received', text: "Coucou mon chéri, tu as fini ta journée ?" },
+                { type: 'sent', text: "Presque, je range mes affaires et j'arrive." },
+                { type: 'received', text: "D'accord, je fais ton plat préféré. Ne traîne pas trop sur la route." },
+                { type: 'received', text: "Tu es où ? Ça commence à refroidir." },
+                { type: 'received', text: "Réponds-moi s'il te plaît..." }
+            ]
+        },
+        {
+            id: 2,
+            name: "Thomas L. (Boulot)",
+            color: "#34c759",
+            lastMsg: "Le dossier est bouclé.",
+            time: "12 Oct",
+            suspect: false,
+            messages: [
+                { type: 'sent', text: "Thomas, j'ai trouvé une incohérence dans les comptes." },
+                { type: 'received', text: "Encore ? On en reparle demain, laisse tomber pour ce soir." },
+                { type: 'sent', text: "Non c'est grave. Je vais passer au bureau vérifier un dernier truc." },
+                { type: 'received', text: "Fais comme tu veux, mais sois prudent." }
+            ]
+        },
+        {
+            id: 3,
+            name: "Inconnu",
+            color: "#333333",
+            lastMsg: "On sait ce que tu as vu.",
+            time: "12 Oct",
+            suspect: true,
+            messages: [
+                { type: 'received', text: "Tu aurais dû garder les yeux fermés." },
+                { type: 'received', text: "Le parking du quai 14. 23h00. Seul." },
+                { type: 'sent', text: "Qui êtes-vous ? Comment avez-vous ce numéro ?" },
+                { type: 'received', text: "On sait ce que tu as vu dans le coffre de la Mercedes." },
+                { type: 'received', text: "Si tu parles, ta famille paiera." },
+                { type: 'received', text: "On t'attend." }
+            ]
+        },
+        {
+            id: 4,
+            name: "Julie ❤️",
+            color: "#ff2d55",
+            lastMsg: "Je t'aime aussi.",
+            time: "11 Oct",
+            suspect: false,
+            messages: [
+                { type: 'received', text: "Vivement nos vacances ! Plus que 3 jours !" },
+                { type: 'sent', text: "J'ai tellement hâte de déconnecter avec toi." },
+                { type: 'received', text: "Je t'aime fort." },
+                { type: 'sent', text: "Je t'aime aussi." }
+            ]
+        }
+    ];
+
+    function updateTime() {
+        const now = new Date();
+        const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+        document.getElementById('current-time').textContent = timeStr;
+        document.getElementById('lock-time').textContent = timeStr;
+    }
+
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // Unlock logic
+    const lockScreen = document.getElementById('lock-screen');
+    lockScreen.addEventListener('click', () => {
+        lockScreen.style.transform = 'translateY(-100%)';
+        setTimeout(() => {
+            document.getElementById('view-list').classList.remove('hidden');
+        }, 300);
+    });
+
+    function goHome() {
+        if (lockScreen.style.transform === 'translateY(-100%)') {
+            showList();
+        }
+    }
+
+    function renderContacts() {
+        const listContainer = document.getElementById('contact-list');
+        listContainer.innerHTML = '';
+        
+        contacts.forEach(c => {
+            const card = document.createElement('div');
+            card.className = 'contact-card';
+            card.onclick = () => showChat(c.id);
+            
+            card.innerHTML = `
+                <div class="avatar" style="background-color: ${c.color}">
+                    ${c.name[0]}
+                </div>
+                <div class="flex-1">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-gray-800 ${c.suspect ? 'text-red-600' : ''}">${c.name}</h4>
+                        <span class="text-xs text-gray-400">${c.time}</span>
+                    </div>
+                    <p class="text-sm text-gray-500 truncate w-48">${c.lastMsg}</p>
+                </div>
+                <i class="fas fa-chevron-right text-gray-300 text-xs ml-2"></i>
+            `;
+            listContainer.appendChild(card);
+        });
+    }
+
+    function showList() {
+        document.getElementById('view-chat').classList.add('hidden');
+        document.getElementById('view-list').classList.remove('hidden');
+        document.getElementById('view-list').classList.add('view-transition');
+    }
+
+    function showChat(contactId) {
+        const contact = contacts.find(c => c.id === contactId);
+        if (!contact) return;
+
+        document.getElementById('view-list').classList.add('hidden');
+        document.getElementById('view-chat').classList.remove('hidden');
+        document.getElementById('view-chat').classList.add('view-transition');
+
+        document.getElementById('chat-name').textContent = contact.name;
+        document.getElementById('chat-name').className = `font-semibold text-sm ${contact.suspect ? 'text-red-600' : ''}`;
+        
+        const avatar = document.getElementById('chat-avatar');
+        avatar.textContent = contact.name[0];
+        avatar.style.backgroundColor = contact.color;
+
+        const msgContainer = document.getElementById('chat-messages');
+        msgContainer.innerHTML = '';
+
+        contact.messages.forEach(m => {
+            const div = document.createElement('div');
+            div.className = `message-bubble ${m.type === 'sent' ? 'sent' : 'received'}`;
+            div.textContent = m.text;
+            msgContainer.appendChild(div);
+        });
+
+        // Scroll to bottom
+        msgContainer.scrollTop = msgContainer.scrollHeight;
+    }
+
+    // Initialize
+    renderContacts();
+
+</script>
+
+</body>
+</html>
